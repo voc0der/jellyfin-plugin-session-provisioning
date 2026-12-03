@@ -5,24 +5,26 @@
 # Session Provisioning
 
 <p align="center">
-  <img src="https://img.shields.io/badge/since-08%2F21%2F2026-blue" alt="Since badge" />
+  <a href="https://github.com/voc0der/jellyfin-plugin-session-provisioning">
+    <img src="https://img.shields.io/badge/since-08%2F21%2F2026-2563EB?style=flat-square&logo=github&logoColor=white" alt="Since" />
+  </a>
   <a href="https://github.com/voc0der/jellyfin-plugin-session-provisioning/releases/latest">
-    <img src="https://img.shields.io/github/v/release/voc0der/jellyfin-plugin-session-provisioning?label=stable%20release" alt="Stable release version" />
+    <img src="https://img.shields.io/github/v/release/voc0der/jellyfin-plugin-session-provisioning?label=&style=flat-square&logo=github" alt="Release" />
   </a>
   <a href="https://github.com/voc0der/jellyfin-plugin-session-provisioning/blob/main/manifest.json">
-    <img src="https://img.shields.io/badge/Jellyfin%20version-12.4%2B-AA5CC3" alt="Minimum Jellyfin version" />
+    <img src="https://img.shields.io/badge/jellyfin-12.4%2B-AA5CC3?style=flat-square&logo=jellyfin" alt="Jellyfin Version" />
   </a>
   <a href="https://github.com/voc0der/jellyfin-plugin-session-provisioning/tree/main/tests">
-    <img src="https://img.shields.io/badge/coverage-92%25-brightgreen" alt="Code coverage percentage" />
+    <img src="https://img.shields.io/badge/coverage-92%25-brightgreen?style=flat-square&logo=dotnet" alt="Coverage" />
   </a>
   <a href="https://github.com/voc0der/jellyfin-plugin-session-provisioning/actions/workflows/codeql.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/voc0der/jellyfin-plugin-session-provisioning/codeql.yml?branch=main&label=codeql" alt="CodeQL status" />
+    <img src="https://img.shields.io/github/actions/workflow/status/voc0der/jellyfin-plugin-session-provisioning/codeql.yml?branch=main&label=codeql&style=flat-square&logo=githubactions" alt="CodeQL" />
   </a>
   <a href="https://github.com/voc0der/jellyfin-plugin-session-provisioning/issues">
-    <img src="https://img.shields.io/github/issues/voc0der/jellyfin-plugin-session-provisioning?color=DAA520" alt="Open issues" />
+    <img src="https://img.shields.io/github/issues/voc0der/jellyfin-plugin-session-provisioning?color=DAA520&style=flat-square&logo=github" alt="Issues" />
   </a>
   <a href="LICENSE">
-    <img src="https://img.shields.io/github/license/voc0der/jellyfin-plugin-session-provisioning?color=97CA00" alt="License" />
+    <img src="https://img.shields.io/github/license/voc0der/jellyfin-plugin-session-provisioning?label=&color=97CA00&style=flat-square&logo=opensourceinitiative" alt="License" />
   </a>
 </p>
 
