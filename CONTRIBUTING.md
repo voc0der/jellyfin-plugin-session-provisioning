@@ -24,6 +24,17 @@ aligned with the supported Jellyfin server version.
 dotnet test
 ```
 
+Lint runs the tests in Release with coverlet and fails below **95% line coverage**
+(`coverage-minimum` in `.github/workflows/lint.yml`). To check locally:
+
+```bash
+coverage_dir=$(mktemp -d)
+dotnet test --configuration Release --collect:"XPlat Code Coverage" --results-directory "$coverage_dir"
+python3 ../jellyfin-plugins/plugin-ci/coverage.py "$coverage_dir" --minimum 95
+```
+
+The README badge is updated by hand from that line coverage, rounded to a whole percent.
+
 Changes that affect authorization, the provisioning-secret gate, or session creation
 must also be tested against a disposable Jellyfin server:
 
