@@ -10,6 +10,7 @@ using MediaBrowser.Controller.Session;
 using MediaBrowser.Model.Plugins;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -63,7 +64,8 @@ public sealed class SessionProvisioningControllerTests
         string? configuredHash = null,
         MintRateLimiter? rateLimiter = null,
         string? presentedSecret = Secret,
-        MintSerializer? mintSerializer = null)
+        MintSerializer? mintSerializer = null,
+        ILogger<SessionProvisioningController>? logger = null)
     {
         var secretSource = new ProvisioningSecretSource(
             name => name == ProvisioningSecretSource.HashVariable
@@ -78,7 +80,7 @@ public sealed class SessionProvisioningControllerTests
             secretSource,
             rateLimiter ?? new MintRateLimiter(100, TimeSpan.FromMinutes(1)),
             mintSerializer ?? new MintSerializer(TimeSpan.FromSeconds(5)),
-            NullLogger<SessionProvisioningController>.Instance);
+            logger ?? NullLogger<SessionProvisioningController>.Instance);
 
         var httpContext = new DefaultHttpContext();
         if (presentedSecret is not null)
@@ -422,5 +424,43 @@ public sealed class SessionProvisioningControllerTests
     public async Task MintSession_NullRequest_Throws()
     {
         await Assert.ThrowsAsync<ArgumentNullException>(() => CreateController().MintSession(null!));
+    }
+
+    // The audit line is guarded by IsEnabled(Information), so NullLogger never reaches it.
+    // It must name the operation and never carry the minted token or the secret.
+    [Fact]
+    public async Task MintSession_ValidRequest_AuditsWithoutTheTokenOrSecret()
+    {
+        var logger = new RecordingLogger();
+
+        var result = await CreateController(logger: logger).MintSession(Request());
+
+        Assert.IsType<OkObjectResult>(result.Result);
+        var audit = Assert.Single(logger.Entries, e => e.Level == LogLevel.Information);
+        Assert.Contains(TargetUserId.ToString(), audit.Message, StringComparison.Ordinal);
+        Assert.Contains("living-room-mpv-shim-0f2a", audit.Message, StringComparison.Ordinal);
+        Assert.All(logger.Entries, e =>
+        {
+            Assert.DoesNotContain(MintedToken, e.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(Secret, e.Message, StringComparison.Ordinal);
+        });
+    }
+
+    private sealed class RecordingLogger : ILogger<SessionProvisioningController>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = new();
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception)));
     }
 }
