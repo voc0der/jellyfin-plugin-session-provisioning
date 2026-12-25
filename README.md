@@ -34,7 +34,7 @@ Jellyfin issues the session, lists it beside every other client, and revokes it 
 
 ## Installation
 
-Requires Jellyfin 12.0.0. Add this repository under **Dashboard > Plugins > Repositories**, install **Session Provisioning** from the catalog, and restart.
+Requires Jellyfin 12.4.0 or later. Add this repository under **Dashboard > Plugins > Repositories**, install **Session Provisioning** from the catalog, and restart.
 
 ```
 https://raw.githubusercontent.com/voc0der/jellyfin-plugin-session-provisioning/main/manifest.json
