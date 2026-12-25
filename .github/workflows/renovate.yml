@@ -15,6 +15,7 @@ on:
       - Build and Release
       - CodeQL
       - Lint
+      - Security smoke test
     types: [completed]
     branches: ['renovate/**']
   workflow_dispatch:

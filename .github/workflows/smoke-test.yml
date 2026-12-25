@@ -1,0 +1,58 @@
+name: Security smoke test
+
+# Attacks the plugin in a real, disposable Jellyfin. It hands out login tokens, so what
+# matters is who is refused: callers with no login, ordinary users, administrators and API
+# keys without the provisioning secret, malformed requests, floods, and everyone once the
+# plugin is disabled or its secret is gone. None of them may leave a session behind.
+#
+# The unit tests call the controller directly, so Jellyfin's own authorization, the model
+# validation in front of it and the real session store are only exercised here.
+#
+# Only for changes that can affect it. Also weekly, because the image tag moves.
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - '**.cs'
+      - '**.csproj'
+      - 'Directory.Build.props'
+      - 'scripts/smoke-test.sh'
+      - '.github/workflows/smoke-test.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - '**.cs'
+      - '**.csproj'
+      - 'Directory.Build.props'
+      - 'scripts/smoke-test.sh'
+      - '.github/workflows/smoke-test.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '43 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-test-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        persist-credentials: false
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+      with:
+        dotnet-version: 11.0.x
+
+    - name: Attack a disposable Jellyfin
+      run: scripts/smoke-test.sh

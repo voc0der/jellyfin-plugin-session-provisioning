@@ -15,6 +15,8 @@
 set -euo pipefail
 
 JELLYFIN_VERSION="${JELLYFIN_VERSION:-12.4.0}"
+# The packages are 12.4.0 where the image is 12.4; only a patch release has a third number.
+JELLYFIN_IMAGE="jellyfin/jellyfin:${JELLYFIN_VERSION%.0}"
 CONTAINER="${CONTAINER:-jf-sp-smoke}"
 PORT="${PORT:-8096}"
 JF="http://localhost:${PORT}"
@@ -91,7 +93,7 @@ docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 HASH_PATH=/run/secrets/sp-hash
 docker run -d --name "$CONTAINER" -p "${PORT}:8096" \
     -e "SESSION_PROVISIONING_SECRET_HASH_FILE=${HASH_PATH}" \
-    "jellyfin/jellyfin:${JELLYFIN_VERSION}" >/dev/null
+    "$JELLYFIN_IMAGE" >/dev/null
 
 wait_for_http
 
