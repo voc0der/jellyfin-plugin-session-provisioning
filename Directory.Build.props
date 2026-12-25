@@ -13,7 +13,7 @@
         <Authors>voc0der</Authors>
 
         <JellyfinPackageVersion>12.4.0</JellyfinPackageVersion>
-        <JellyfinTargetAbi>12.0.0.0</JellyfinTargetAbi>
+        <JellyfinTargetAbi>12.4.0.0</JellyfinTargetAbi>
         <PluginGuid>8d4bcbe8-ddd2-4c3a-ba8f-a7b500943e6b</PluginGuid>
     </PropertyGroup>
 </Project>
