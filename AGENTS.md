@@ -57,7 +57,7 @@ Package references must match the installed server version or the plugin loads a
 After meaningful changes:
 
 - `dotnet build -c Release` (warnings are errors; keep it at 0 warnings)
-- `dotnet test`
+- `dotnet test tests/Jellyfin.Plugin.SessionProvisioning.Tests`
 - `scripts/smoke-test.sh` for anything touching auth, the secret gate, or session
   creation — never claim that behavior works without running it
 
