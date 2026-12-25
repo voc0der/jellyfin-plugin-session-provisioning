@@ -41,13 +41,13 @@ dotnet test tests/Jellyfin.Plugin.SessionProvisioning.Tests
 Verified working recipe against the pinned target version.
 
 ```sh
-docker pull jellyfin/jellyfin:12.0.0
+docker pull jellyfin/jellyfin:12.4
 docker rm -f jf-sp-test 2>/dev/null
 SECRET="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
 HASH="$(printf '%s' "$SECRET" | sha256sum | cut -d' ' -f1)"
 docker run -d --name jf-sp-test -p 8096:8096 \
     -e "SESSION_PROVISIONING_SECRET_HASH=$HASH" \
-    jellyfin/jellyfin:12.0.0
+    jellyfin/jellyfin:12.4
 ```
 
 The plugin has no configuration page; the hash is supplied by the environment. Do not
