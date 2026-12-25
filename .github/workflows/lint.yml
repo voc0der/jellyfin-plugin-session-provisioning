@@ -21,4 +21,4 @@ jobs:
       guid-files: Plugin.cs
       format-projects: tests/Jellyfin.Plugin.SessionProvisioning.Tests/Jellyfin.Plugin.SessionProvisioning.Tests.csproj
       test-projects: tests/Jellyfin.Plugin.SessionProvisioning.Tests/Jellyfin.Plugin.SessionProvisioning.Tests.csproj
-      coverage-minimum: 99.5
+      coverage-minimum: 100
