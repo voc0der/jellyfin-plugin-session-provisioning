@@ -12,13 +12,13 @@ VERSION="${VERSION:-$(grep -oP '(?<=<Version>)[^<]+' Directory.Build.props | hea
 SERVER="$(grep -oP '(?<=<JellyfinPackageVersion>)[^<]+' Directory.Build.props | head -1)"
 ABI="$(grep -oP '(?<=<JellyfinTargetAbi>)[^<]+' Directory.Build.props | head -1)"
 PLUGIN_NAME="SessionProvisioning"
-PROJECT="Jellyfin.Plugin.SessionProvisioning/Jellyfin.Plugin.SessionProvisioning.csproj"
+PROJECT="Jellyfin.Plugin.SessionProvisioning.csproj"
 OUT="artifacts"
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
-dotnet test --nologo -v q
+dotnet test tests/Jellyfin.Plugin.SessionProvisioning.Tests --nologo -v q
 
 # The archive contains a single top-level folder, which is what Jellyfin's
 # installer extracts into the plugins directory.

@@ -24,7 +24,7 @@ KEEP=0
 [ "${1:-}" = "--keep" ] && KEEP=1
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-RL_LIMIT=$(grep -oE 'DefaultPermitLimit = [0-9]+' "$(dirname "${BASH_SOURCE[0]}")/../Jellyfin.Plugin.SessionProvisioning/Security/MintRateLimiter.cs" | grep -oE '[0-9]+')
+RL_LIMIT=$(grep -oE 'DefaultPermitLimit = [0-9]+' "$(dirname "${BASH_SOURCE[0]}")/../Security/MintRateLimiter.cs" | grep -oE '[0-9]+')
 WORK="$(mktemp -d)"
 PASS=0
 FAIL=0
@@ -80,7 +80,7 @@ wait_for_log() { # pattern seconds
 }
 
 echo "==> Building plugin"
-dotnet build -c Release "$REPO_ROOT/Jellyfin.Plugin.SessionProvisioning/Jellyfin.Plugin.SessionProvisioning.csproj" | tail -1
+dotnet build -c Release "$REPO_ROOT/Jellyfin.Plugin.SessionProvisioning.csproj" | tail -1
 
 echo "==> Generating provisioning secret"
 SECRET="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
@@ -104,10 +104,10 @@ echo "==> Installing plugin"
 # docker cp rather than a bind mount: in sandboxed environments the daemon may
 # resolve host paths in a different namespace, silently mounting an empty dir.
 mkdir -p "$WORK/$PLUGIN_DIR_NAME"
-cp "$REPO_ROOT/Jellyfin.Plugin.SessionProvisioning/bin/Release/net10.0/Jellyfin.Plugin.SessionProvisioning.dll" "$WORK/$PLUGIN_DIR_NAME/"
+cp "$REPO_ROOT/bin/Release/net10.0/Jellyfin.Plugin.SessionProvisioning.dll" "$WORK/$PLUGIN_DIR_NAME/"
 # Ship the meta.json the build generated, not a hand-written copy: a second copy is
 # a second thing to drift.
-cp "$REPO_ROOT/Jellyfin.Plugin.SessionProvisioning/bin/Release/net10.0/meta.json" "$WORK/$PLUGIN_DIR_NAME/"
+cp "$REPO_ROOT/bin/Release/net10.0/meta.json" "$WORK/$PLUGIN_DIR_NAME/"
 docker cp "$WORK/$PLUGIN_DIR_NAME" "$CONTAINER:/config/plugins/$PLUGIN_DIR_NAME"
 # stop/start rather than restart: with restart, the first readiness probe can be
 # answered by the old process that is still shutting down.

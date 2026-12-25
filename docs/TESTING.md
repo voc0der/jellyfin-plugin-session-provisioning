@@ -27,13 +27,13 @@ Warnings are errors (`TreatWarningsAsErrors`), so a clean build means 0 warnings
 artifact is:
 
 ```text
-Jellyfin.Plugin.SessionProvisioning/bin/Release/net10.0/Jellyfin.Plugin.SessionProvisioning.dll
+bin/Release/net10.0/Jellyfin.Plugin.SessionProvisioning.dll
 ```
 
 ## Unit tests
 
 ```sh
-dotnet test
+dotnet test tests/Jellyfin.Plugin.SessionProvisioning.Tests
 ```
 
 ## Disposable Jellyfin server
@@ -63,8 +63,8 @@ it in. `meta.json` comes out of the build (an MSBuild target fills it from
 ```sh
 PLUGIN_DIR="Session Provisioning_1.0.0.0"
 mkdir -p "/tmp/$PLUGIN_DIR"
-cp Jellyfin.Plugin.SessionProvisioning/bin/Release/net10.0/Jellyfin.Plugin.SessionProvisioning.dll "/tmp/$PLUGIN_DIR/"
-cp Jellyfin.Plugin.SessionProvisioning/bin/Release/net10.0/meta.json "/tmp/$PLUGIN_DIR/"
+cp bin/Release/net10.0/Jellyfin.Plugin.SessionProvisioning.dll "/tmp/$PLUGIN_DIR/"
+cp bin/Release/net10.0/meta.json "/tmp/$PLUGIN_DIR/"
 
 docker cp "/tmp/$PLUGIN_DIR" "jf-sp-test:/config/plugins/$PLUGIN_DIR"
 docker restart jf-sp-test

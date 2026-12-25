@@ -21,7 +21,7 @@ aligned with the supported Jellyfin server version.
 ## Testing
 
 ```bash
-dotnet test
+dotnet test tests/Jellyfin.Plugin.SessionProvisioning.Tests
 ```
 
 Lint runs the tests in Release with coverlet and fails below **99.5% line coverage**
@@ -29,7 +29,8 @@ Lint runs the tests in Release with coverlet and fails below **99.5% line covera
 
 ```bash
 coverage_dir=$(mktemp -d)
-dotnet test --configuration Release --collect:"XPlat Code Coverage" --results-directory "$coverage_dir"
+dotnet test tests/Jellyfin.Plugin.SessionProvisioning.Tests --configuration Release \
+  --collect:"XPlat Code Coverage" --results-directory "$coverage_dir"
 python3 ../jellyfin-plugins/plugin-ci/coverage.py "$coverage_dir" --minimum 99.5
 ```
 
@@ -49,8 +50,10 @@ The smoke test requires Docker and must never be pointed at a production server.
 Run lint checks locally before opening a PR:
 
 ```bash
-dotnet format whitespace --verify-no-changes
-dotnet format style --verify-no-changes --severity warn
+for project in Jellyfin.Plugin.SessionProvisioning.csproj tests/Jellyfin.Plugin.SessionProvisioning.Tests; do
+  dotnet format "$project" whitespace --verify-no-changes
+  dotnet format "$project" style --verify-no-changes --severity warn
+done
 ```
 
 ## Before changing behaviour

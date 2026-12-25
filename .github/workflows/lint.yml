@@ -18,5 +18,7 @@ jobs:
   lint:
     uses: voc0der/jellyfin-plugins/.github/workflows/plugin-lint.yml@main
     with:
-      guid-files: Jellyfin.Plugin.SessionProvisioning/Plugin.cs
+      guid-files: Plugin.cs
+      format-projects: tests/Jellyfin.Plugin.SessionProvisioning.Tests/Jellyfin.Plugin.SessionProvisioning.Tests.csproj
+      test-projects: tests/Jellyfin.Plugin.SessionProvisioning.Tests/Jellyfin.Plugin.SessionProvisioning.Tests.csproj
       coverage-minimum: 99.5
