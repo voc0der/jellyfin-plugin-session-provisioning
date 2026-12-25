@@ -8,6 +8,14 @@
     "owner": "voc0der",
     "versions": [
       {
+        "version": "1.0.0.6",
+        "changelog": "## What's Changed\n\n- fix(manifest): declare Jellyfin 12.4 as the oldest supported server (#55) (98648e6)\n- ci(lint): hold 100% line coverage (#54) (1abf447)\n- refactor(layout): move the plugin project to the repository root (#53) (c590f8b)\n- ci(lint): hold 99.5% line coverage (#52) (a1d1e33)\n- chore(release): update the plugin catalogue for 1.0.0.5 (41138f4)\n\n**Full Changelog**: https://github.com/voc0der/jellyfin-plugin-session-provisioning/compare/1.0.0.5...1.0.0.6\n",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/voc0der/jellyfin-plugin-session-provisioning/releases/download/1.0.0.6/SessionProvisioning_1.0.0.6_jellyfin-12.4.0.zip",
+        "checksum": "c59a6b24a5e9ac6ec02452ee479f54aa",
+        "timestamp": "2026-12-25T13:12:39Z"
+      },
+      {
         "version": "1.0.0.5",
         "changelog": "## What's Changed\n\n- ci(lint): fail below 98.5% line coverage (#51) (1bed1b9)\n- test(coverage): cover the plugin identity and the mint audit line, and hold 95% (#50) (727f717)\n- chore(deps): update dependency microsoft.net.test.sdk to 18.13.0 (#49) (233328a)\n- refactor(ci): use the shared plugin workflows from jellyfin-plugins (#48) (95ff574)\n- chore(deps): update all non-major dependencies (#45) (dc263c4)\n- chore(deps): update dependency dotnet-sdk to v11 (#46) (f880d91)\n- chore(deps): update renovatebot/github-action action to v48 (#47) (943b0f5)\n- docs(readme): shorten badge labels so the badges fit on one line (2526be1)\n- docs(readme): restyle badges as flat-square with logos (ab4ca99)\n- chore(deps): update renovatebot/github-action action to v46.3.15 (#43) (d028239)\n- chore(deps): update all non-major dependencies (#42) (7b4c1f0)\n- chore(deps): update dependency microsoft.net.test.sdk to 18.12.0 (#41) (9c9d1ff)\n- chore(deps): update dependency stylecop.analyzers to 1.3.180 (#40) (4180d61)\n- chore(deps): update dependency microsoft.net.test.sdk to 18.11.1 (#39) (4184511)\n- chore(deps): update all non-major dependencies (#38) (007bee4)\n- chore(deps): update renovatebot/github-action action to v46.3.12 (#37) (111a256)\n- docs(readme): show Jellyfin 12.4 in the version badge (#36) (57a3cbd)\n- chore(release): update the plugin catalogue for version 1.0.0.4 (b0dc4a8)\n\n**Full Changelog**: https://github.com/voc0der/jellyfin-plugin-session-provisioning/compare/1.0.0.4...1.0.0.5\n",
         "targetAbi": "12.0.0.0",
