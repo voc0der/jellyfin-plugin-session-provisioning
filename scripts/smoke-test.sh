@@ -81,6 +81,14 @@ wait_for_log() { # pattern seconds
     return 1
 }
 
+# Reads the whole log before searching it. Piped straight into grep -q, docker is cut off at
+# the first match, and pipefail turns that into "not found" once the log is long enough.
+logged() { # pattern -> yes or no
+    local logs
+    logs="$(docker logs "$CONTAINER" 2>&1)"
+    grep -q "$1" <<<"$logs" && echo yes || echo no
+}
+
 echo "==> Building plugin"
 dotnet build -c Release "$REPO_ROOT/Jellyfin.Plugin.SessionProvisioning.csproj" | tail -1
 
@@ -305,7 +313,7 @@ check "token not logged before revocation"  "0" "$(echo "$LOGS" | grep -F -- "$R
 check "provisioning secret never logged"    "0" "$(echo "$LOGS" | grep -cF -- "$SECRET" || true)"
 check "secret hash never logged"            "0" "$(echo "$LOGS" | grep -cF -- "$HASH" || true)"
 check "audit line present"                  "yes" \
-    "$(echo "$LOGS" | grep -q "Session provisioning succeeded user=" && echo yes || echo no)"
+    "$(logged "Session provisioning succeeded user=")"
 
 echo "==> Jellyfin's own refusals map to 409"
 # Cap the target user at one session, then mint twice for different devices. Jellyfin
@@ -322,10 +330,6 @@ check "first session within cap"            "200" "$(mint "$(ah "$ADMIN_TOKEN")"
 cp "$WORK/last.json" "$WORK/capped-first.json"
 check "session cap exceeded -> 409"         "409" "$(mint "$(ah "$ADMIN_TOKEN")" "$SECRET" "$(body "$CAP_USER" capped-dev-2)")"
 
-DEV_POLICY=$(curl -s "$JF/Users/$CAP_USER" -H "$(ah "$ADMIN_TOKEN")" \
-    | python3 -c 'import json,sys; p=json.load(sys.stdin)["Policy"]; p["MaxActiveSessions"]=0; p["EnableAllDevices"]=False; p["EnabledDevices"]=["some-other-device"]; print(json.dumps(p))')
-curl -s "${RETRY[@]}" -X POST "$JF/Users/$CAP_USER/Policy" -H "$(ah "$ADMIN_TOKEN")" \
-    -H 'Content-Type: application/json' -d "$DEV_POLICY" >/dev/null
 # Rotation is NOT unconditional: AuthenticateNewSessionInternal checks
 # MaxActiveSessions before GetAuthorizationToken replaces the device token, so a user
 # at their cap cannot re-mint even their own existing device. The old token survives.
@@ -334,9 +338,15 @@ check "re-mint of same device at cap -> 409" "409" "$(mint "$(ah "$ADMIN_TOKEN")
 check "old token survives a refused re-mint" "200" \
     "$(curl -s -o /dev/null -w '%{http_code}' "$JF/Users/Me" -H "$(tokenauth "$CAPPED_TOKEN")")"
 
+# Only now: Jellyfin logs a device out as soon as its user may no longer use it, which would
+# end the token checked above.
+DEV_POLICY=$(curl -s "$JF/Users/$CAP_USER" -H "$(ah "$ADMIN_TOKEN")" \
+    | python3 -c 'import json,sys; p=json.load(sys.stdin)["Policy"]; p["MaxActiveSessions"]=0; p["EnableAllDevices"]=False; p["EnabledDevices"]=["some-other-device"]; print(json.dumps(p))')
+curl -s "${RETRY[@]}" -X POST "$JF/Users/$CAP_USER/Policy" -H "$(ah "$ADMIN_TOKEN")" \
+    -H 'Content-Type: application/json' -d "$DEV_POLICY" >/dev/null
 check "device restriction -> 409"           "409" "$(mint "$(ah "$ADMIN_TOKEN")" "$SECRET" "$(body "$CAP_USER" capped-dev-3)")"
 check "409 logged by the plugin, not the middleware" "yes" \
-    "$(docker logs "$CONTAINER" 2>&1 | grep -q "Session provisioning refused by Jellyfin" && echo yes || echo no)"
+    "$(logged "Session provisioning refused by Jellyfin")"
 
 echo "==> Unicode device names"
 check "emoji device name accepted"          "200" \
@@ -366,7 +376,7 @@ docker stop "$CONTAINER" >/dev/null && docker start "$CONTAINER" >/dev/null
 wait_for_http
 check "disabled post-restart -> route gone"   "404" "$(mint "$(ah "$ADMIN_TOKEN")" "$SECRET" "$(body "$BOB_ID" bob-lifecycle-2)")"
 check "disabled plugin assembly not loaded"  "yes" \
-    "$(docker logs "$CONTAINER" 2>&1 | grep -q "Skipping disabled plugin .* of Session Provisioning" && echo yes || echo no)"
+    "$(logged "Skipping disabled plugin .* of Session Provisioning")"
 
 curl -s "${RETRY[@]}" -X POST "$JF/Plugins/$PLUGIN_GUID/$PLUGIN_VERSION/Enable" -H "$(ah "$ADMIN_TOKEN")" >/dev/null
 docker stop "$CONTAINER" >/dev/null && docker start "$CONTAINER" >/dev/null
