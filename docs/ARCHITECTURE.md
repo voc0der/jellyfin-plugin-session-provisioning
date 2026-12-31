@@ -285,6 +285,24 @@ tested at all. `PluginServiceRegistratorTests` builds the controller out of a re
 `ServiceCollection`, so a constructor parameter that nothing registers fails a unit
 test rather than 500-ing every request on a live server.
 
+### 14. Telling the Webhook plugin
+
+Jellyfin already raises its own event for a provisioned session, but that one looks like any
+other sign-in. `Notifications/MintAlerts.cs` therefore has the Webhook plugin send one of its
+own, when Webhook is installed.
+
+- Plugins are loaded apart, so Webhook's sender and event types are found by name. If a later
+  version of Webhook is different, a warning is logged and nothing else happens.
+- Webhook's event types are a fixed list, and it starts with empty settings if they name one it
+  does not have. The alert uses `Generic`, which Webhook has but neither sends nor offers, so
+  removing this plugin leaves Webhook's settings as they are.
+- `Notifications/WebhookPageFilter.cs` offers that type on Webhook's settings page, as
+  **Plugin Alerts**. Lockdown does the same, and whichever comes first adds it.
+- The mint does not wait for the alert. A destination that is slow or down never holds up or
+  fails the answer, which is the only time the caller gets the token.
+
+The destinations are Webhook's settings. This plugin still has none.
+
 ## Configuration model: none
 
 The plugin holds **no state**. There is no `PluginConfiguration`, no dashboard page,

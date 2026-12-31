@@ -14,6 +14,7 @@ That script is the executable form of everything below: it generates a fresh sec
 starts a disposable Jellyfin, installs the plugin, creates an admin/normal/second-admin
 user and an API key, runs the full authorization matrix and negative-input cases,
 verifies the minted session, rotates and revokes it, and greps the logs for leaks. It
+also installs the Webhook plugin and checks what that is told about each session. It
 exits non-zero if any check fails. Run it for any change touching auth, the secret
 gate, or session creation.
 

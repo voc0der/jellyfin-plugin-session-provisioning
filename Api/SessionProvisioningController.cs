@@ -3,8 +3,10 @@ using System.Globalization;
 using System.Linq;
 using System.Net.Mime;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.SessionProvisioning.Notifications;
 using Jellyfin.Plugin.SessionProvisioning.Security;
 using MediaBrowser.Common.Api;
+using MediaBrowser.Common.Extensions;
 using MediaBrowser.Common.Plugins;
 using MediaBrowser.Controller.Authentication;
 using MediaBrowser.Controller.Library;
@@ -50,6 +52,7 @@ public class SessionProvisioningController : ControllerBase
     private readonly ProvisioningSecretSource _secretSource;
     private readonly MintRateLimiter _rateLimiter;
     private readonly MintSerializer _mintSerializer;
+    private readonly MintAlerts _alerts;
     private readonly ILogger<SessionProvisioningController> _logger;
 
     /// <summary>
@@ -61,6 +64,7 @@ public class SessionProvisioningController : ControllerBase
     /// <param name="secretSource">Supplies the configured provisioning secret hash.</param>
     /// <param name="rateLimiter">Bounds how often this endpoint does work.</param>
     /// <param name="mintSerializer">Ensures only one session is provisioned at a time.</param>
+    /// <param name="alerts">Tells the Webhook plugin about provisioned sessions.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{TCategoryName}"/> interface.</param>
     public SessionProvisioningController(
         ISessionManager sessionManager,
@@ -69,6 +73,7 @@ public class SessionProvisioningController : ControllerBase
         ProvisioningSecretSource secretSource,
         MintRateLimiter rateLimiter,
         MintSerializer mintSerializer,
+        MintAlerts alerts,
         ILogger<SessionProvisioningController> logger)
     {
         _sessionManager = sessionManager;
@@ -77,6 +82,7 @@ public class SessionProvisioningController : ControllerBase
         _secretSource = secretSource;
         _rateLimiter = rateLimiter;
         _mintSerializer = mintSerializer;
+        _alerts = alerts;
         _logger = logger;
     }
 
@@ -189,7 +195,7 @@ public class SessionProvisioningController : ControllerBase
             AppVersion = request.AppVersion,
             DeviceId = request.DeviceId,
             DeviceName = request.DeviceName,
-            RemoteEndPoint = HttpContext.Connection.RemoteIpAddress?.ToString()
+            RemoteEndPoint = HttpContext.GetNormalizedRemoteIP().ToString()
         };
 
         AuthenticationResult result;
@@ -228,6 +234,10 @@ public class SessionProvisioningController : ControllerBase
                 user.Id,
                 LogSanitizer.ForLog(request.DeviceId));
         }
+
+        // Not awaited: a slow or broken destination must not hold up the answer, which is
+        // the only time the caller gets the token.
+        _ = _alerts.SendAsync(authenticationRequest, user.Username, User);
 
         return Ok(new MintSessionResponse
         {
