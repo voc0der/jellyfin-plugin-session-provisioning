@@ -22,6 +22,9 @@ PORT="${PORT:-8096}"
 JF="http://localhost:${PORT}"
 PLUGIN_GUID="8d4bcbe8-ddd2-4c3a-ba8f-a7b500943e6b"
 PLUGIN_DIR_NAME="Session Provisioning_1.0.0.0"
+WEBHOOK_ID="71552a5a5c5c4350a2aeebe451a30173"
+WEBHOOK_URL="https://repo.jellyfin.org/files/plugin/webhook/webhook_22.0.0.0.zip"
+WEBHOOK_SHA256="05d2cc60a3c702163bd4cdb87828f23f2597c449a497dd84de05954163631259"
 KEEP=0
 [ "${1:-}" = "--keep" ] && KEEP=1
 
@@ -119,6 +122,12 @@ cp "$REPO_ROOT/bin/Release/net10.0/Jellyfin.Plugin.SessionProvisioning.dll" "$WO
 # a second thing to drift.
 cp "$REPO_ROOT/bin/Release/net10.0/meta.json" "$WORK/$PLUGIN_DIR_NAME/"
 docker cp "$WORK/$PLUGIN_DIR_NAME" "$CONTAINER:/config/plugins/$PLUGIN_DIR_NAME"
+
+echo "==> Installing the Webhook plugin"
+curl -sSfL --retry 5 --retry-all-errors -o "$WORK/webhook.zip" "$WEBHOOK_URL"
+echo "$WEBHOOK_SHA256  $WORK/webhook.zip" | sha256sum -c --quiet
+python3 -m zipfile -e "$WORK/webhook.zip" "$WORK/Webhook_22.0.0.0"
+docker cp "$WORK/Webhook_22.0.0.0" "$CONTAINER:/config/plugins/Webhook_22.0.0.0"
 # stop/start rather than restart: with restart, the first readiness probe can be
 # answered by the old process that is still shutting down.
 docker stop "$CONTAINER" >/dev/null
@@ -167,6 +176,48 @@ curl -s -X POST "$JF/Users/$ALICE_ID/Policy" -H "$(ah "$ADMIN_TOKEN")" \
 
 curl -s -X POST "$JF/Auth/Keys?app=provisioner" -H "$(ah "$ADMIN_TOKEN")" >/dev/null
 API_KEY=$(curl -s "$JF/Auth/Keys" -H "$(ah "$ADMIN_TOKEN")" | jq_get '["Items"][0]["AccessToken"]')
+
+# Keeps what Webhook posts to it, one body to a line. It runs in Jellyfin's container, where
+# Jellyfin can reach it from wherever this script is running.
+cat > "$WORK/receiver.pl" <<'PERL'
+use strict;
+use warnings;
+use IO::Socket::INET;
+
+my $server = IO::Socket::INET->new(LocalAddr => '127.0.0.1', LocalPort => 9100, Listen => 5, ReuseAddr => 1) or die $!;
+open my $received, '>>', '/tmp/received' or die $!;
+$received->autoflush(1);
+while (1) {
+  my $sender = $server->accept or next;
+  my $length = 0;
+  while (my $header = <$sender>) {
+    last if $header =~ /^\r?\n$/;
+    $length = $1 if $header =~ /^content-length:\s*(\d+)/i;
+  }
+
+  read $sender, my $body, $length;
+  $body =~ s/\r?\n/ /g;
+  print $received "$body\n";
+  print $sender "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n";
+  close $sender;
+}
+PERL
+docker cp "$WORK/receiver.pl" "$CONTAINER:/tmp/receiver.pl"
+docker exec -d "$CONTAINER" perl /tmp/receiver.pl
+# Everything there is in an alert, and not what one template makes of it.
+curl -s "${RETRY[@]}" -X POST "$JF/Plugins/$WEBHOOK_ID/Configuration" -H "$(ah "$ADMIN_TOKEN")" -H 'Content-Type: application/json' \
+    -d '{"ServerUrl":"","GenericOptions":[{"NotificationTypes":["Generic"],"WebhookName":"smoke","WebhookUri":"http://127.0.0.1:9100","SendAllProperties":true,"EnableWebhook":true,"Headers":[],"Fields":[]}]}' >/dev/null
+
+alerts() { docker exec "$CONTAINER" sh -c 'cat /tmp/received 2>/dev/null || true'; }
+alert_count() { # expected -> how many there are, once there are as many, or after 15 seconds
+    local deadline=$((SECONDS + 15)) count
+    while :; do
+        count=$(alerts | wc -l)
+        { [ "$count" -ge "$1" ] || [ "$SECONDS" -ge "$deadline" ]; } && break
+        sleep 1
+    done
+    printf '%s' "$count"
+}
 
 mint() { # auth-header secret body -> prints status code, body in $WORK/last.json
     local args=(-s -o "$WORK/last.json" -w '%{http_code}' -X POST "$JF/SessionProvisioning/Mint" -H 'Content-Type: application/json')
@@ -229,6 +280,17 @@ check "api key, valid secret, normal user"  "200" "$(mint "Authorization: MediaB
 
 DEVICES_AFTER=$(curl -s "$JF/Devices" -H "$(ah "$ADMIN_TOKEN")" | jq_get '["Items"].__len__()')
 check "failures minted nothing (3 new devices)" "3" "$((DEVICES_AFTER - DEVICES_BEFORE))"
+
+echo "==> The Webhook plugin is told about each session"
+check "its settings page offers the event"  "yes" \
+    "$(curl -s "$JF/web/ConfigurationPage?name=Webhook.js" -H "$(ah "$ADMIN_TOKEN")" | grep -q '"Generic": "Plugin Alerts"' && echo yes || echo no)"
+# None for the rejections above.
+check "one alert for each session"          "3" "$(alert_count 3)"
+check "it says whose session, and where"    "bob on Living Room MPV Shim" \
+    "$(alerts | python3 -c 'import json,sys; print(next((a["NotificationUsername"] + " on " + a["DeviceName"] for a in map(json.loads, sys.stdin) if a["DeviceId"]=="bob-livingroom-1"), "missing"))')"
+check "it says who asked"                   "spadmin, the API key provisioner" \
+    "$(alerts | python3 -c 'import json,sys; a={x["DeviceId"]: x["RequestedBy"] for x in map(json.loads, sys.stdin)}; print(a.get("bob-livingroom-1"), a.get("bob-kitchen-1"), sep=", ")')"
+check "no token or secret in the alerts"    "0" "$(alerts | grep -cF -e "$MINTED_TOKEN" -e "$ALICE_TOKEN" -e "$ADMIN_TOKEN" -e "$API_KEY" -e "$SECRET" -e "$HASH" || true)"
 
 echo "==> Minted session behaves like a normal session"
 ME=$(curl -s "$JF/Users/Me" -H "$(tokenauth "$MINTED_TOKEN")")

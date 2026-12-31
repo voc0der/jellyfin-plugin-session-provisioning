@@ -1,6 +1,8 @@
+using Jellyfin.Plugin.SessionProvisioning.Notifications;
 using Jellyfin.Plugin.SessionProvisioning.Security;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jellyfin.Plugin.SessionProvisioning;
@@ -24,5 +26,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<ProvisioningSecretSource>();
         serviceCollection.AddSingleton<MintRateLimiter>();
         serviceCollection.AddSingleton<MintSerializer>();
+        serviceCollection.AddSingleton<MintAlerts>();
+        serviceCollection.AddSingleton<WebhookPageFilter>();
+        serviceCollection.PostConfigure<MvcOptions>(options => options.Filters.AddService<WebhookPageFilter>());
     }
 }

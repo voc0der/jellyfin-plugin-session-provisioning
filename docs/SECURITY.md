@@ -12,6 +12,7 @@ if every test passes.
 - no manual token generation
 - no DB editing
 - no logging sensitive credentials
+- no sending them in an alert either
 - target privileges are whatever Jellyfin already assigns that target user
 - caller/admin authority and target-user privilege are separate concepts
 - provisioning credentials never enter generated client installers
@@ -136,6 +137,11 @@ Session provisioning succeeded user=<guid> device=<device-id>
 
 Failures log the reason category (unauthorized / bad secret / unknown user / invalid
 input) and nothing that would help an attacker calibrate a guess.
+
+The same goes for the alert that the Webhook plugin sends for each session. It names the
+target user, the device and who asked, by username or by the API key's name.
+`Notifications.MintAlerts` is not given the token, and `scripts/smoke-test.sh` asserts that no
+token, API key, secret or hash is in any alert.
 
 ### Log-entry integrity
 

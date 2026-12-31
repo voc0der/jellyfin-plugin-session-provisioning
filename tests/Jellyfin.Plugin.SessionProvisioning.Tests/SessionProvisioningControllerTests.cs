@@ -1,8 +1,12 @@
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Plugin.SessionProvisioning;
 using Jellyfin.Plugin.SessionProvisioning.Api;
+using Jellyfin.Plugin.SessionProvisioning.Notifications;
 using Jellyfin.Plugin.SessionProvisioning.Security;
+using Jellyfin.Plugin.Webhook;
+using Jellyfin.Plugin.Webhook.Destinations;
 using MediaBrowser.Common.Plugins;
+using MediaBrowser.Controller;
 using MediaBrowser.Controller.Authentication;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Net;
@@ -10,6 +14,7 @@ using MediaBrowser.Controller.Session;
 using MediaBrowser.Model.Plugins;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -34,6 +39,7 @@ public sealed class SessionProvisioningControllerTests
     private readonly ISessionManager _sessionManager = Substitute.For<ISessionManager>();
     private readonly IUserManager _userManager = Substitute.For<IUserManager>();
     private readonly IPluginManager _pluginManager = Substitute.For<IPluginManager>();
+    private readonly IWebhookSender _webhook = Substitute.For<IWebhookSender>();
 
     public SessionProvisioningControllerTests()
     {
@@ -80,6 +86,7 @@ public sealed class SessionProvisioningControllerTests
             secretSource,
             rateLimiter ?? new MintRateLimiter(100, TimeSpan.FromMinutes(1)),
             mintSerializer ?? new MintSerializer(TimeSpan.FromSeconds(5)),
+            Alerts(),
             logger ?? NullLogger<SessionProvisioningController>.Instance);
 
         var httpContext = new DefaultHttpContext();
@@ -91,6 +98,12 @@ public sealed class SessionProvisioningControllerTests
         controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
         return controller;
     }
+
+    private MintAlerts Alerts() => new(
+        _pluginManager,
+        Substitute.For<IServerApplicationHost>(),
+        new ServiceCollection().AddSingleton(_webhook).BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+        NullLogger<MintAlerts>.Instance);
 
     private static MintSessionRequest Request(Guid? userId = null) => new()
     {
@@ -119,6 +132,40 @@ public sealed class SessionProvisioningControllerTests
         Assert.Equal(MintedToken, response.AccessToken);
         Assert.Equal(TargetUserId, response.UserId);
         Assert.Equal("living-room-mpv-shim-0f2a", response.DeviceId);
+    }
+
+    // The destination never answers, and the caller has the token all the same.
+    [Fact]
+    public async Task MintSession_TellsWebhookWithoutWaitingForItAndWithoutTheToken()
+    {
+        var told = new TaskCompletionSource<Dictionary<string, object>>();
+        _webhook.SendNotification(default, default!, default).ReturnsForAnyArgs(call =>
+        {
+            told.SetResult(call.Arg<Dictionary<string, object>>());
+            return new TaskCompletionSource().Task;
+        });
+        _pluginManager.GetPlugin(MintAlerts.WebhookId).Returns(new LocalPlugin("/plugins/webhook", true, new PluginManifest()) { Instance = new WebhookPlugin() });
+
+        var result = await CreateController().MintSession(Request());
+
+        Assert.IsType<OkObjectResult>(result.Result);
+        var message = await told.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Equal("bob", message["NotificationUsername"]);
+        Assert.Equal("Living Room MPV Shim", message["DeviceName"]);
+        Assert.DoesNotContain(message.Values, value => value?.ToString()?.Contains(MintedToken, StringComparison.Ordinal) == true);
+    }
+
+    [Fact]
+    public async Task MintSession_ThatIsRefused_TellsNobody()
+    {
+        _pluginManager.GetPlugin(MintAlerts.WebhookId).Returns(new LocalPlugin("/plugins/webhook", true, new PluginManifest()) { Instance = new WebhookPlugin() });
+        _sessionManager.AuthenticateDirect(Arg.Any<AuthenticationRequest>()).ThrowsAsync(new SecurityException("At the limit"));
+
+        Assert.Equal(StatusCodes.Status409Conflict, StatusOf(await CreateController().MintSession(Request())));
+        Assert.Equal(StatusCodes.Status403Forbidden, StatusOf(await CreateController(presentedSecret: "wrong").MintSession(Request())));
+
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.Empty(_webhook.ReceivedCalls());
     }
 
     [Fact]
@@ -355,6 +402,7 @@ public sealed class SessionProvisioningControllerTests
             ChangingSecretSource(ProvisioningSecretVerifier.ComputeHashHex(Secret), null),
             new MintRateLimiter(100, TimeSpan.FromMinutes(1)),
             new MintSerializer(TimeSpan.FromSeconds(5)),
+            Alerts(),
             NullLogger<SessionProvisioningController>.Instance);
 
         var httpContext = new DefaultHttpContext();
@@ -377,6 +425,7 @@ public sealed class SessionProvisioningControllerTests
                 ProvisioningSecretVerifier.ComputeHashHex("a-different-secret")),
             new MintRateLimiter(100, TimeSpan.FromMinutes(1)),
             new MintSerializer(TimeSpan.FromSeconds(5)),
+            Alerts(),
             NullLogger<SessionProvisioningController>.Instance);
 
         var httpContext = new DefaultHttpContext();

@@ -1,13 +1,17 @@
 using Jellyfin.Plugin.SessionProvisioning;
 using Jellyfin.Plugin.SessionProvisioning.Api;
+using Jellyfin.Plugin.SessionProvisioning.Notifications;
 using Jellyfin.Plugin.SessionProvisioning.Security;
 using MediaBrowser.Common.Plugins;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Session;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace Jellyfin.Plugin.SessionProvisioning.Tests;
@@ -49,6 +53,15 @@ public static class PluginServiceRegistratorTests
         Assert.Same(provider.GetRequiredService<MintSerializer>(), provider.GetRequiredService<MintSerializer>());
     }
 
+    [Fact]
+    public static void RegisterServices_OffersTheAlertOnWebhooksPage()
+    {
+        using var provider = BuildProvider();
+
+        var filter = Assert.IsType<ServiceFilterAttribute>(Assert.Single(provider.GetRequiredService<IOptions<MvcOptions>>().Value.Filters));
+        Assert.IsType<WebhookPageFilter>(filter.CreateInstance(provider));
+    }
+
     /// <summary>
     /// Guards the wiring itself: if the controller gains a constructor parameter that
     /// nothing registers, Jellyfin fails to build it and every request 500s. This fails
@@ -64,7 +77,9 @@ public static class PluginServiceRegistratorTests
         services.AddSingleton(Substitute.For<ISessionManager>());
         services.AddSingleton(Substitute.For<IUserManager>());
         services.AddSingleton(Substitute.For<IPluginManager>());
+        services.AddSingleton(Substitute.For<IServerApplicationHost>());
         services.AddSingleton<ILogger<SessionProvisioningController>>(NullLogger<SessionProvisioningController>.Instance);
+        services.AddSingleton<ILogger<MintAlerts>>(NullLogger<MintAlerts>.Instance);
 
         using var provider = services.BuildServiceProvider();
 

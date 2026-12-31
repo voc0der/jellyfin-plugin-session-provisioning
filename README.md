@@ -111,6 +111,22 @@ The token comes back once. It is an ordinary session token carrying that user or
 
 Tokens are tied to a `deviceId`. Re-minting for the same ID replaces the existing token. Manage or revoke devices via the dashboard.
 
+## Notifications
+
+With Jellyfin's [Webhook](https://github.com/jellyfin/jellyfin-plugin-webhook) plugin installed, each session this plugin provisions can be sent to you. Open **Dashboard > Plugins > Webhook**, add a destination, and tick **Plugin Alerts** among its notification types. For a service that takes JSON, such as Apprise, use a Generic destination with the request header `Content-Type: application/json` and this template:
+
+```handlebars
+{"title": "{{{Name}}}", "body": "{{{Description}}}", "type": "info"}
+```
+
+> **Session provisioned**<br>
+> bob is now signed in on Living Room MPV Shim (Jellyfin MPV Shim 3.0.0). Requested by the API key provisioner at 192.168.1.5.
+
+- Every mint is sent, including one that replaces the token of the same device. Refused requests are not.
+- The token is never part of a message.
+- Templates can also use `NotificationUsername`, `UserId`, `DeviceName`, `DeviceId`, `ClientName`, `RemoteEndPoint` (the address), `RequestedBy`, `ServerName`, `ServerId`, `ServerVersion`, `Timestamp`, `UtcTimestamp` and `Level`. `NotificationType` is `SessionProvisioned`. Other plugins, such as [Lockdown](https://github.com/voc0der/jellyfin-plugin-lockdown), send their own events under Plugin Alerts as well.
+- Webhook's Authentication Success is sent for these sessions too, as for any sign-in.
+
 ## Good to know
 
 - **Two credentials are required, always.** Jellyfin administrator authorization *and* the provisioning secret.
