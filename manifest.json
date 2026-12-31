@@ -8,6 +8,14 @@
     "owner": "voc0der",
     "versions": [
       {
+        "version": "1.0.0.7",
+        "changelog": "## What's Changed\n\n- feat(webhook): send an alert for each provisioned session (#57) (ee17345)\n- chore(license): change from MIT to GPL-3.0 [skip ci] (8be095c)\n- ci(security): run the smoke test in CI, and pin who can call each route (#56) (c3798cc)\n- chore(release): update the plugin catalogue for 1.0.0.6 (7467748)\n\n**Full Changelog**: https://github.com/voc0der/jellyfin-plugin-session-provisioning/compare/1.0.0.6...1.0.0.7\n",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/voc0der/jellyfin-plugin-session-provisioning/releases/download/1.0.0.7/SessionProvisioning_1.0.0.7_jellyfin-12.4.0.zip",
+        "checksum": "457f2066c35f626efea378e3e13b9e92",
+        "timestamp": "2026-12-31T14:12:27Z"
+      },
+      {
         "version": "1.0.0.6",
         "changelog": "## What's Changed\n\n- fix(manifest): declare Jellyfin 12.4 as the oldest supported server (#55) (98648e6)\n- ci(lint): hold 100% line coverage (#54) (1abf447)\n- refactor(layout): move the plugin project to the repository root (#53) (c590f8b)\n- ci(lint): hold 99.5% line coverage (#52) (a1d1e33)\n- chore(release): update the plugin catalogue for 1.0.0.5 (41138f4)\n\n**Full Changelog**: https://github.com/voc0der/jellyfin-plugin-session-provisioning/compare/1.0.0.5...1.0.0.6\n",
         "targetAbi": "12.4.0.0",
